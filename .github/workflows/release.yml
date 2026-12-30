@@ -1,0 +1,46 @@
+name: Publish Android
+on:
+  workflow_dispatch:
+    inputs:
+      parts:
+        description: Ordered GitHub blob IDs separated by spaces
+        required: true
+        type: string
+      digest:
+        description: APK SHA-256
+        required: true
+        type: string
+permissions:
+  contents: write
+concurrency: android-release
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      PARTS: ${{ inputs.parts }}
+      DIGEST: ${{ inputs.digest }}
+    steps:
+      - name: Check integrity, package and Android signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^[a-f0-9]{64}$ ]]
+          for id in $PARTS; do
+            [[ "$id" =~ ^[a-f0-9]{40}$ ]]
+            gh api "repos/$REPO/git/blobs/$id" -H 'Accept: application/vnd.github.raw+json' >> Business-Tycoon.apk
+          done
+          echo "$DIGEST  Business-Tycoon.apk" | sha256sum -c -
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs Business-Tycoon.apk > cert.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: a341badc0ae2753e29e01d2e3449991ba584d14f917e92957cd92ded5e8fe063' cert.txt
+          "$tools/aapt" dump badging Business-Tycoon.apk > package.txt
+          grep -F "package: name='com.baldeventertainment.businesstycoon'" package.txt
+      - name: Replace the rolling release
+        run: |
+          set -euo pipefail
+          gh release upload latest Business-Tycoon.apk -R "$REPO" --clobber
+          gh release edit latest -R "$REPO" --draft=false --latest --notes "Android test build · SHA-256 $DIGEST"
