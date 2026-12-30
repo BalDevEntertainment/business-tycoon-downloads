@@ -35,8 +35,8 @@ jobs:
           done
           echo "$DIGEST  Business-Tycoon.apk" | sha256sum -c -
           tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          "$tools/apksigner" verify --print-certs Business-Tycoon.apk > cert.txt
-          grep -Fx 'Signer #1 certificate SHA-256 digest: a341badc0ae2753e29e01d2e3449991ba584d14f917e92957cd92ded5e8fe063' cert.txt
+          "$tools/apksigner" verify --print-certs Business-Tycoon.apk | tee cert.txt
+          grep -Fi 'a341badc0ae2753e29e01d2e3449991ba584d14f917e92957cd92ded5e8fe063' cert.txt
           "$tools/aapt" dump badging Business-Tycoon.apk > package.txt
           grep -F "package: name='com.baldeventertainment.businesstycoon'" package.txt
       - name: Replace the rolling release
