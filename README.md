@@ -1,5 +1,7 @@
 # Business Tycoon
 
-Android test builds · Android 6+
+[Download the latest Android APK](https://github.com/BalDevEntertainment/business-tycoon-downloads/releases/download/latest/Business-Tycoon.apk)
 
-The first build is pending publication.
+Android 6+ · Test build
+
+Install over the previous version to keep your game. Uninstalling clears local saves.
